@@ -1,0 +1,54 @@
+# Flow Assistant configuration.
+# Copied to %LOCALAPPDATA%\FlowAssistant\config.toml on first run. Restart the service after editing.
+
+[model]
+name = "qwen3.5:latest"          # any Ollama model with tool calling
+ollama_url = "http://127.0.0.1:11434"
+keep_alive_seconds = 60          # how long the model stays in VRAM after a request; 0 = unload immediately
+think = "auto"                   # "off" | "on" | "auto" (off for short single-action requests)
+num_ctx = 8192                   # context window; always sent so Ollama doesn't reserve VRAM for its huge default
+request_timeout_seconds = 180
+
+[think_auto]
+# In "auto" mode, thinking is turned on when the request is longer than this many words,
+# or contains one of these words/phrases (multi-step or vague requests).
+max_words_without_thinking = 12
+triggers = [" and ", " then ", " after ", " or ", "?", "maybe", "something", "every"]
+
+[eval]
+models = ["qwen3.5:latest", "qwen3.5:4b", "mimo-v2.6:9b"]
+
+[server]
+port = 47821                     # local HTTP API, bound to 127.0.0.1 only
+
+[panel]
+width = 580
+top_offset = 72                  # pixels from the top of the screen
+monitor = "cursor"               # "cursor" (screen under the mouse) | "primary"
+collapse_thinking_when_done = true
+
+[keys]
+toggle_thinking = "Ctrl+T"
+toggle_details = "Ctrl+D"
+
+[confirm]
+# Tools listed here run without pressing Enter (only tools that change state need confirmation by default).
+auto_confirm = []
+
+[web]
+default_engine = "google"        # google | duckduckgo | bing | youtube | wikipedia | github
+
+[paths]
+notes = "~/Documents/FlowAssistant/notes.md"
+todos = "~/Documents/FlowAssistant/todos.json"
+
+[folders]
+# Extra folder aliases for open_folder, e.g.:
+# projects = "D:/Projects"
+
+[apps]
+# Extra app aliases for open_app, e.g.:
+# browser = "Firefox"
+
+[logging]
+level = "INFO"

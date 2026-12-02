@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flow-assistant"
+version = "0.1.0"
+description = "Local LLM desktop assistant for Windows, triggered from Flow Launcher and powered by Ollama."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = [
+    "PySide6>=6.10",
+    "httpx>=0.27",
+    "dateparser>=1.2",
+    "tzlocal>=5.0",
+    "windows-toasts>=1.3",
+    "pycaw>=20240316",
+    "comtypes>=1.4",
+    "psutil>=6.0",
+    "rapidfuzz>=3.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+flow-assistant = "flow_assistant.__main__:main"
+
+[project.gui-scripts]
+flow-assistantw = "flow_assistant.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["flow_assistant*"]
+
+[tool.setuptools.package-data]
+flow_assistant = ["default_config.toml", "assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

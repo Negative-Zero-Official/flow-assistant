@@ -1,0 +1,12 @@
+{
+  "ID": "7ACCF95D0B7B4B52A5691CF95DD249E1",
+  "ActionKeyword": "assistant",
+  "Name": "Assistant",
+  "Description": "Local LLM assistant (Ollama): timers, alarms, apps, system controls. Previews every action and asks before running it.",
+  "Author": "Prahlad Gaitonde",
+  "Version": "0.1.0",
+  "Language": "Python_v2",
+  "Website": "https://github.com/Negative-Zero-Official/flow-assistant",
+  "IcoPath": "images\\icon.png",
+  "ExecuteFileName": "main.py"
+}

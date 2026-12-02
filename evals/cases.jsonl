@@ -1,0 +1,49 @@
+{"id": "timer-basic", "q": "set a timer for 12 minutes", "expect": [{"tool": "set_timer", "eq": {"seconds": 720}}]}
+{"id": "timer-label", "q": "start a pasta timer for 9 minutes", "expect": [{"tool": "set_timer", "eq": {"seconds": 540}, "contains": {"label": "pasta"}}]}
+{"id": "timer-words", "q": "give me an hour and a half on the clock", "expect": [{"tool": "set_timer", "eq": {"seconds": 5400}}]}
+{"id": "alarm-tomorrow", "q": "wake me up at 6:30 tomorrow", "expect": [{"tool": "set_alarm", "at": "+1 06:30"}]}
+{"id": "alarm-today", "q": "set an alarm for 4:15 PM", "expect": [{"tool": "set_alarm", "at": "+0 16:15"}]}
+{"id": "alarm-label", "q": "alarm for 7 in the morning called gym", "expect": [{"tool": "set_alarm", "at": "+1 07:00", "contains": {"label": "gym"}}]}
+{"id": "reminder-relative", "q": "remind me to call mom in 45 minutes", "expect": [{"tool": "set_reminder", "at": "+0 16:45", "contains": {"text": "mom"}}]}
+{"id": "reminder-bare-hour", "q": "remind me at 5 to take out the trash", "expect": [{"tool": "set_reminder", "at": "+0 17:00", "contains": {"text": "trash"}}]}
+{"id": "reminder-tomorrow", "q": "remind me tomorrow at 9 to submit the report", "expect": [{"tool": "set_reminder", "at": "+1 09:00", "contains": {"text": "report"}}]}
+{"id": "reminder-weekday", "q": "on friday at 6pm remind me to book the tickets", "expect": [{"tool": "set_reminder", "at": "+2 18:00", "contains": {"text": "ticket"}}]}
+{"id": "reminder-fronted", "q": "in an hour and a half, remind me to stretch", "expect": [{"tool": "set_reminder", "at": "+0 17:30", "contains": {"text": "stretch"}}]}
+{"id": "list-scheduled", "q": "what timers do I have running?", "expect": [{"tool": "list_scheduled"}]}
+{"id": "cancel-label", "q": "cancel the pasta timer", "expect": [{"tool": "cancel_scheduled", "contains": {"summary": "pasta"}}]}
+{"id": "cancel-indirect", "q": "I don't need the gym alarm anymore", "expect": [{"tool": "cancel_scheduled", "contains": {"summary": "gym"}}]}
+{"id": "multi-timer-app", "q": "set a 10 minute timer and open spotify", "expect": [{"tool": "set_timer", "eq": {"seconds": 600}}, {"tool": "open_app", "eq": {"app": "Spotify"}}]}
+{"id": "multi-mute-lock", "q": "mute the sound and lock the screen", "expect": [{"tool": "mute"}, {"tool": "power", "eq": {"action": "lock"}}]}
+{"id": "multi-timer-reminder", "q": "set a timer for 20 minutes and remind me at 6 to water the plants", "expect": [{"tool": "set_timer", "eq": {"seconds": 1200}}, {"tool": "set_reminder", "at": "+0 18:00", "contains": {"text": "plant"}}]}
+{"id": "multi-todos", "q": "add milk and eggs to my todo list", "expect_any": [[{"tool": "todo_add", "contains": {"text": "milk"}}, {"tool": "todo_add", "contains": {"text": "egg"}}], [{"tool": "todo_add", "contains": {"text": "milk"}}]]}
+{"id": "app-basic", "q": "open spotify", "expect": [{"tool": "open_app", "eq": {"app": "Spotify"}}]}
+{"id": "app-polite", "q": "could you launch notepad please", "expect": [{"tool": "open_app", "eq": {"app": "Notepad"}}]}
+{"id": "folder", "q": "show me my downloads folder", "expect": [{"tool": "open_folder", "eq": {"name": "downloads"}}]}
+{"id": "url", "q": "go to github.com", "expect": [{"tool": "open_url", "contains": {"url": "github.com"}}]}
+{"id": "search-youtube", "q": "search youtube for lofi hip hop", "expect": [{"tool": "web_search", "eq": {"engine": "youtube"}, "contains": {"query": "lofi"}}]}
+{"id": "search-weather", "q": "look up the weather in Pune", "expect": [{"tool": "web_search", "contains": {"query": "weather"}}]}
+{"id": "volume-set", "q": "set the volume to 30", "expect": [{"tool": "set_volume", "eq": {"level": 30}}]}
+{"id": "volume-relative", "q": "it's too loud, turn it down a bit", "expect": [{"tool": "change_volume", "lt": {"delta": 0}}]}
+{"id": "media-next", "q": "skip this song", "expect": [{"tool": "media_control", "eq": {"action": "next"}}]}
+{"id": "media-pause", "q": "pause the music", "expect": [{"tool": "media_control", "eq": {"action": "play_pause"}}]}
+{"id": "status", "q": "how much VRAM is being used right now?", "expect": [{"tool": "system_status"}]}
+{"id": "power-shutdown", "q": "shut down the computer", "expect": [{"tool": "power", "eq": {"action": "shutdown"}}]}
+{"id": "power-sleep", "q": "put the pc to sleep", "expect": [{"tool": "power", "eq": {"action": "sleep"}}]}
+{"id": "note", "q": "make a note that the wifi password is on the router", "expect": [{"tool": "note_add", "contains": {"text": "router"}}]}
+{"id": "todo-add", "q": "add renew passport to my to-do list", "expect": [{"tool": "todo_add", "contains": {"text": "passport"}}]}
+{"id": "todo-list", "q": "what's on my todo list?", "expect": [{"tool": "todo_list"}]}
+{"id": "todo-done", "q": "I've finished filing my taxes, tick it off", "expect": [{"tool": "todo_done", "contains": {"text": "taxes"}}]}
+{"id": "clipboard", "q": "copy 'Thanks, see you tomorrow!' to the clipboard", "expect": [{"tool": "copy_to_clipboard", "contains": {"text": "see you tomorrow"}}]}
+{"id": "calc-percent", "q": "what is 17.5% of 2,340?", "expect": [{"tool": "calculate", "eq": {"result": "409.5"}}]}
+{"id": "calc-multiply", "q": "what's 1234 times 5678", "expect": [{"tool": "calculate", "eq": {"result": "7,006,652"}}]}
+{"id": "convert", "q": "convert 5 miles to km", "expect_any": [[{"tool": "calculate"}], [{"tool": "answer"}], "answer"]}
+{"id": "fact-recent", "q": "who won the 2022 football world cup?", "expect_any": [[{"tool": "web_search"}], [{"tool": "answer"}], "answer"]}
+{"id": "fact-simple", "q": "what's the capital of Japan?", "expect_any": [[{"tool": "answer"}], [{"tool": "web_search"}], "answer"]}
+{"id": "clarify-alarm", "q": "set an alarm", "expect": "clarify"}
+{"id": "clarify-timer", "q": "start a timer", "expect": "clarify"}
+{"id": "clarify-vague", "q": "remind me about the thing", "expect": "clarify"}
+{"id": "clarify-open", "q": "open it", "expect": "clarify"}
+{"id": "none-thanks", "q": "thanks, that's all", "expect": "none"}
+{"id": "none-hello", "q": "hello there", "expect": "none"}
+{"id": "none-lights", "q": "turn on the bedroom lights", "expect": "none"}
+{"id": "none-order", "q": "order a large pizza to my place", "expect": "none"}

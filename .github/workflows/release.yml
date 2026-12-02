@@ -1,0 +1,44 @@
+# Builds the Flow Launcher plugin zip and attaches it to a GitHub release.
+# Trigger: push a tag like v0.1.0 whose number matches "Version" in plugin/plugin.json.
+name: Release plugin
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Run tests
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest -q
+
+      - name: Check tag matches plugin version
+        shell: pwsh
+        run: |
+          $version = (Get-Content plugin/plugin.json -Raw | ConvertFrom-Json).Version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "Tag ${{ github.ref_name }} does not match plugin.json Version $version"
+          }
+
+      - name: Build plugin zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path plugin/plugin.json, plugin/main.py, plugin/images -DestinationPath "dist/Flow.Launcher.Plugin.Assistant.zip"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/Flow.Launcher.Plugin.Assistant.zip --generate-notes
