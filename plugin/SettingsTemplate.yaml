@@ -1,0 +1,27 @@
+# Flow Launcher renders this as the plugin's section in Settings > Plugins.
+# Values are sent to plugin/main.py with every query and passed to the service with each request.
+body:
+  - type: textBlock
+    attributes:
+      description: >-
+        Changes apply to your next request, no restart needed. Tip: type "assistant model" or
+        "assistant thinking" to switch from the launcher.
+  - type: input
+    attributes:
+      name: model
+      label: Model
+      description: >-
+        Ollama model name, e.g. qwen3.5:latest. Leave empty to use the model in config.toml.
+        Type "assistant model" to pick from your installed models.
+      defaultValue: ""
+  - type: dropdown
+    attributes:
+      name: think
+      label: Thinking
+      description: >-
+        Auto thinks only for long or multi-step requests. On is more careful but slower; Off is fastest.
+      defaultValue: "Auto"
+      options:
+        - "Auto"
+        - "On"
+        - "Off"

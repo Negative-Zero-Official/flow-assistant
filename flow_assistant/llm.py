@@ -56,6 +56,18 @@ class OllamaClient:
     def is_loaded(self, model: str) -> bool:
         return any(m.get("name") == model or m.get("model") == model for m in self.loaded_models())
 
+    def model_details(self) -> list[dict]:
+        """Installed models: [{"name", "size" (bytes), "parameter_size" e.g. "9.7B"}], largest first."""
+        try:
+            r = httpx.get(f"{self.base_url}/api/tags", timeout=3)
+            r.raise_for_status()
+            models = r.json().get("models", [])
+        except httpx.HTTPError as exc:
+            raise OllamaError(self._describe_http_error(exc)) from exc
+        out = [{"name": m["name"], "size": m.get("size", 0),
+                "parameter_size": (m.get("details") or {}).get("parameter_size", "")} for m in models]
+        return sorted(out, key=lambda m: m["name"])
+
     def available_models(self) -> list[str]:
         try:
             r = httpx.get(f"{self.base_url}/api/tags", timeout=3)

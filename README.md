@@ -133,6 +133,23 @@ told to prefer `web_search`, and direct answers are labelled "Model reply — un
 
 ## Configuration
 
+### Model and thinking, from Flow Launcher
+
+The quickest way to change the model or thinking mode is inside Flow Launcher. Changes apply to your next
+request, with no restart.
+
+- **Type `assistant model`** to list your installed Ollama models. The one in use has a ✓. Press Enter on
+  another to switch.
+- **Type `assistant thinking`** to choose Auto, On or Off.
+- **Or use Flow's settings page:** Settings → Plugins → Assistant has a Model field and a Thinking dropdown.
+
+Leaving the Model field empty uses the model in `config.toml`. Picking that model in `assistant model` empties
+the field again.
+
+These two settings apply to requests from Flow. Everything else, and the defaults, live in the config file.
+
+### The config file
+
 The config file is `%LOCALAPPDATA%\FlowAssistant\config.toml`. It is created with the defaults on first run.
 Restart the service after editing it. Settings you leave out keep their default values.
 
@@ -309,7 +326,7 @@ Flow Launcher ──(JSON-RPC over stdio)──► plugin/main.py        (standa
 | "Ollama isn't running" | Start Ollama, or check `ollama_url` |
 | "model not found" | `ollama pull <name>`, or set `[model] name` to a model from `ollama list` |
 | First request is slow | The model is loading into video memory (a few seconds; much longer the first time ever). Raise `keep_alive_seconds` to keep it loaded between requests |
-| Requests are very slow and the CPU is busy | The model doesn't fit in video memory. Lower `num_ctx` or use a smaller model (`ollama ps` shows the CPU/GPU split) |
+| Requests are very slow and the CPU is busy | The model doesn't fit in video memory. Lower `num_ctx` or switch to a smaller model with `assistant model` (`ollama ps` shows the CPU/GPU split) |
 | The panel doesn't take keyboard focus | Click it once. Windows sometimes refuses focus changes; the log notes when that happens |
 | No notification sound | Windows Settings → System → Notifications → Flow Assistant. Also check Focus / Do Not Disturb |
 | "Port 47821 in use" | Another program uses the port: change `[server] port` |

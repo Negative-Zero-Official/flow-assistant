@@ -46,3 +46,11 @@ def test_decide_think(cfg):
     assert decide_think("what should I do about the thing from earlier, the long one we discussed", cfg)
     raw = dict(cfg.raw, model=dict(cfg.raw["model"], think="on"))
     assert decide_think("timer", config_mod.Config(raw, None))
+
+
+def test_decide_think_per_request_override(cfg):
+    long_multi = "set a timer for 10 minutes and open spotify"
+    assert not decide_think(long_multi, cfg, "off")
+    assert decide_think("timer", cfg, "on")
+    assert decide_think(long_multi, cfg, "auto") and not decide_think("timer 5m", cfg, "auto")
+    assert decide_think(long_multi, cfg, "bogus") == decide_think(long_multi, cfg)  # unknown -> config

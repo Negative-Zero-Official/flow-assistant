@@ -36,7 +36,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path plugin/plugin.json, plugin/main.py, plugin/images -DestinationPath "dist/Flow.Launcher.Plugin.Assistant.zip"
+          Compress-Archive -Path plugin/plugin.json, plugin/main.py, plugin/SettingsTemplate.yaml, plugin/images -DestinationPath "dist/Flow.Launcher.Plugin.Assistant.zip"
 
       - name: Create release
         env:

@@ -58,11 +58,41 @@ def flow_notify(method, *params):
     send({"jsonrpc": "2.0", "method": method, "params": list(params)})
 
 
-def result(title, subtitle="", method=None, params=None, score=100):
+def result(title, subtitle="", method=None, params=None, score=100, settings_change=None):
     r = {"title": title, "subTitle": subtitle, "icoPath": ICON, "score": score}
     if method:
         r["jsonRPCAction"] = {"method": method, "parameters": params or []}
+    if settings_change:
+        r["settingsChange"] = settings_change  # Flow saves these to the plugin's settings when the result is chosen
     return r
+
+
+# ---- plugin settings (SettingsTemplate.yaml) -------------------------------------------------
+
+THINK_OPTIONS = ("Auto", "On", "Off")  # must match the dropdown options in SettingsTemplate.yaml
+MODEL_WORDS = ("model", "models")
+THINK_WORDS = ("thinking", "think")
+
+
+def user_model(settings):
+    value = (settings or {}).get("model") if isinstance(settings, dict) else None
+    return value.strip() if isinstance(value, str) else ""
+
+
+def user_think(settings):
+    """'auto' | 'on' | 'off', or '' when unset."""
+    value = (settings or {}).get("think") if isinstance(settings, dict) else None
+    value = value.strip().lower() if isinstance(value, str) else ""
+    return value if value in ("auto", "on", "off") else ""
+
+
+def ask_payload(text, model, think):
+    payload = {"query": text}
+    if model:
+        payload["model"] = model
+    if think:
+        payload["think"] = think
+    return payload
 
 
 # ---- talking to the service ---------------------------------------------------------------
@@ -128,8 +158,21 @@ def m_query(query=None, settings=None, *_):
             % sys.version.split()[0],
         )]}
 
+    model, think = user_model(settings), user_think(settings)
     if not text:
-        return {"result": [result("Ask the assistant…", "e.g. “timer 10m”, “remind me at 5 to call home”")]}
+        return {"result": [result(
+            "Ask the assistant…",
+            "e.g. “timer 10m” · model: %s · thinking: %s · type “model” or “thinking” to change"
+            % (model or "from config", think or "auto"))]}
+
+    low = text.lower()
+    if low in THINK_WORDS:
+        return {"result": think_picker(think)}
+    if low in MODEL_WORDS:
+        try:
+            return {"result": model_picker(model)}
+        except (ConnectionError, urllib.error.URLError, OSError, ValueError):
+            pass  # fall through to the "service isn't running" result below
 
     try:
         preview = service_post("/preview", {"query": text}, PREVIEW_TIMEOUT)
@@ -137,26 +180,63 @@ def m_query(query=None, settings=None, *_):
         if read_json(INSTALL_FILE):
             return {"result": [result(
                 "Assistant service isn't running", "Press Enter to start it and send: " + text,
-                "start_and_ask", [text])]}
+                "start_and_ask", [text, model, think])]}
         return {"result": [result("Assistant service isn't installed",
                                   "Run scripts\\setup.ps1 from the flow-assistant folder")]}
 
     interpretation = preview.get("interpretation")
     subtitle = interpretation or "Press Enter to send to the assistant"
-    return {"result": [result("↵ Ask assistant: " + text, subtitle, "ask", [text])]}
+    return {"result": [result("↵ Ask assistant: " + text, subtitle, "ask", [text, model, think])]}
 
 
-def m_ask(text, *_):
+def think_picker(current):
+    current = current or "auto"
+    blurbs = {"Auto": "Think only for long or multi-step requests (recommended)",
+              "On": "Always think: more careful, roughly twice as slow",
+              "Off": "Never think: fastest"}
+    return [result("Thinking: " + label + ("  ✓" if label.lower() == current else ""), blurbs[label],
+                   "setting_changed", ["Thinking", label], score=100 - i * 10,
+                   settings_change={"think": label})
+            for i, label in enumerate(THINK_OPTIONS)]
+
+
+def model_picker(current):
+    info = service_post("/models", {}, 2.0)
+    if not info.get("ok"):
+        return [result("Couldn't list models", info.get("error", ""))]
+    default = info.get("default", "")
+    in_use = current or default
+    out = []
+    for m in info.get("models", []):
+        name = m["name"]
+        details = [d for d in (m.get("parameter_size"), "%.1f GB" % (m.get("size", 0) / 1e9)) if d]
+        if name == default:
+            details.append("config.toml default")
+        out.append(result(
+            name + ("  ✓" if name == in_use else ""), " · ".join(details),
+            "setting_changed", ["Model", name], score=100 if name == in_use else 50,
+            settings_change={"model": "" if name == default else name}))
+    if not out:
+        out.append(result("No models installed", "Run: ollama pull qwen3.5:latest"))
+    return out
+
+
+def m_setting_changed(name, value, *_):
+    flow_notify("ShowMsg", "Assistant", "%s: %s" % (name, value), "")
+    return {"hide": True}
+
+
+def m_ask(text, model="", think="", *_):
     allow_focus_handoff()
     try:
-        service_post("/ask", {"query": text}, ASK_TIMEOUT)
+        service_post("/ask", ask_payload(text, model, think), ASK_TIMEOUT)
     except Exception as exc:
         log("ask failed: %r" % exc)
         flow_notify("ShowMsg", "Assistant", "Couldn't reach the assistant service: %s" % exc, "")
     return {"hide": True}
 
 
-def m_start_and_ask(text, *_):
+def m_start_and_ask(text, model="", think="", *_):
     try:
         start_service()
     except Exception as exc:
@@ -171,7 +251,7 @@ def m_start_and_ask(text, *_):
             break
         except Exception:
             continue
-    return m_ask(text)
+    return m_ask(text, model, think)
 
 
 def m_context_menu(*_):
@@ -187,6 +267,7 @@ METHODS = {
     "query": m_query,
     "ask": m_ask,
     "start_and_ask": m_start_and_ask,
+    "setting_changed": m_setting_changed,
     "context_menu": m_context_menu,
     "close": m_noop,
     "reload_data": m_noop,

@@ -2,7 +2,9 @@
 
 GET  /health            -> {"ok": true, "version": ..., "model": ...}   (no token needed)
 POST /ask     {query}   -> {"ok": true, "request_id": n}
+POST /ask     {query, model?, think?}  (optional per-request overrides from the plugin's settings)
 POST /preview {query}   -> {"ok": true, "interpretation": str | null}
+POST /models            -> {"ok": true, "models": [{name, size, parameter_size}], "default": config model}
 POST /cancel            -> {"ok": true}
 
 Every POST needs the per-start random token (from service.json) in the X-Assistant-Token header.
@@ -19,6 +21,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import __version__, paths
+from .llm import OllamaError
 
 log = logging.getLogger(__name__)
 
@@ -107,7 +110,16 @@ def _make_handler(server: AssistantServer):
             if self.path == "/ask":
                 if not query:
                     return self._send(400, {"ok": False, "error": "empty query"})
-                return self._send(200, {"ok": True, "request_id": orch.submit(query)})
+                model = str(data.get("model") or "").strip() or None
+                think = str(data.get("think") or "").strip().lower() or None
+                return self._send(200, {"ok": True, "request_id": orch.submit(query, model=model, think=think)})
+            if self.path == "/models":
+                try:
+                    models = orch.llm.model_details()
+                except OllamaError as exc:
+                    return self._send(200, {"ok": False, "error": str(exc)})
+                return self._send(200, {"ok": True, "models": models, "default": orch.config.model,
+                                        "default_think": orch.config.think})
             if self.path == "/preview":
                 try:
                     interp = orch.preview(query) if query else None

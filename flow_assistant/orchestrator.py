@@ -51,6 +51,8 @@ class PlanItem:
 class Request:
     id: int
     query: str
+    model: str | None = None  # per-request overrides (from the Flow plugin's settings); None = config
+    think: str | None = None  # "auto" | "on" | "off"
     decisions: "queue.Queue[tuple[str, Any]]" = field(default_factory=queue.Queue)
     cancelled: threading.Event = field(default_factory=threading.Event)
     thread: threading.Thread | None = None
@@ -61,8 +63,11 @@ class Request:
 _QUESTION_RE = re.compile(r"\?")
 
 
-def decide_think(query: str, config: Config) -> bool:
-    mode = config.think
+THINK_MODES = ("auto", "on", "off")
+
+
+def decide_think(query: str, config: Config, mode: str | None = None) -> bool:
+    mode = mode if mode in THINK_MODES else config.think
     if mode != "auto":
         return mode == "on"
     words = len(query.split())
@@ -127,11 +132,12 @@ class Orchestrator:
         self._current: Request | None = None
 
     # ---- called from the HTTP server thread --------------------------------------
-    def submit(self, query: str) -> int:
+    def submit(self, query: str, model: str | None = None, think: str | None = None) -> int:
         query = query.strip()
         with self._lock:
             previous = self._current
-            req = Request(next(self._ids), query)
+            req = Request(next(self._ids), query, model=model or None,
+                          think=think if think in THINK_MODES else None)
             self._current = req
         if previous is not None:
             self._abort(previous, reason="superseded")
@@ -182,6 +188,9 @@ class Orchestrator:
     def _status(self, req: Request, text: str, kind: str = "busy") -> None:
         self._emit(req, "status", text=text, kind=kind)
 
+    def _model(self, req: Request) -> str:
+        return req.model or self.config.model
+
     def _ctx(self) -> ToolContext:
         return ToolContext(now=timeparse.now(), config=self.config, scheduler=self.scheduler, notifier=self.notifier)
 
@@ -214,7 +223,7 @@ class Orchestrator:
                                   source="fast path (no model)")
                 return
 
-            think = decide_think(req.query, self.config)
+            think = decide_think(req.query, self.config, req.think)
             messages = [
                 {"role": "system", "content": prompts.system_prompt(
                     ctx.now, timeparse.local_tz().key, self.registry.names())},
@@ -232,7 +241,7 @@ class Orchestrator:
                     calls = parse_tool_calls(tool_calls)
                     plan = build_plan(calls, self.registry, self._ctx(), self.config.auto_confirm)
                     raw = json.dumps([{"name": n, "arguments": a} for n, a in calls], indent=2, ensure_ascii=False)
-                    self._handle_plan(req, plan, raw_json=raw, source=self.config.model)
+                    self._handle_plan(req, plan, raw_json=raw, source=self._model(req))
                     return
                 content = content.strip()
                 if not content:
@@ -274,7 +283,7 @@ class Orchestrator:
             self._finish(req)
 
     def _model_turn(self, req: Request, messages: list[dict], think: bool, t0: float) -> tuple[str, list[dict]]:
-        model = self.config.model
+        model = self._model(req)
         cold = not self.llm.is_loaded(model)
         self._status(req, "Loading model into GPU…" if cold else ("Thinking…" if think else "Planning…"))
         log.info("request #%d model=%s think=%s cold=%s", req.id, model, think, cold)
