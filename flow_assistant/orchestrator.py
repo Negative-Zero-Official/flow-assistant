@@ -250,7 +250,7 @@ class Orchestrator:
                     return
                 if _QUESTION_RE.search(content):
                     log.info("request #%d clarifying question: %r", req.id, content)
-                    self._status(req, "Needs your answer", "wait")
+                    self._status(req, "Needs one more detail", "wait")
                     self._emit(req, "clarify", text=content)
                     kind, text = self._wait(req)
                     if kind != "reply" or not str(text).strip():
@@ -263,7 +263,7 @@ class Orchestrator:
                     continue
                 log.info("request #%d plain answer: %r", req.id, content[:200])
                 self._status(req, "No action taken", "done")
-                self._emit(req, "answer", text=content, note="Model reply — unverified")
+                self._emit(req, "answer", text=content, note="Written by the model, not checked")
                 self._wait(req)
                 return
         except Cancelled:
@@ -350,7 +350,7 @@ class Orchestrator:
 
         # Let the user resolve ambiguous items (e.g. which timer to cancel) one at a time.
         while (item := next((p for p in plan if p.choices), None)) is not None:
-            self._status(req, f"Pick one: press 1–{len(item.choices)}", "wait")
+            self._status(req, "Which one? Press its number", "wait")
             kind, value = self._wait(req)
             if kind != "pick":
                 log.info("request #%d choice cancelled", req.id)
@@ -366,7 +366,7 @@ class Orchestrator:
 
         needs_confirm = any(p.requires_confirmation for p in plan)
         if needs_confirm:
-            self._status(req, "Waiting for confirmation", "wait")
+            self._status(req, "Ready to run", "wait")
             kind, _ = self._wait(req)
             log.info("request #%d decision=%s", req.id, "confirmed" if kind == "confirm" else "cancelled")
             if kind != "confirm":
@@ -385,7 +385,7 @@ class Orchestrator:
         shows_output = [p for p in plan if not p.requires_confirmation]
         if answers:
             self._status(req, "Done", "done")
-            self._emit(req, "answer", text="\n\n".join(answers), note="Model reply — unverified",
+            self._emit(req, "answer", text="\n\n".join(answers), note="Written by the model, not checked",
                        extra="\n".join(r for r in results if r not in answers))
             self._wait(req)
         elif shows_output:
@@ -401,7 +401,7 @@ class Orchestrator:
         self._emit(req, "countdown", seconds=seconds, label=label)
         deadline = time.monotonic() + seconds
         while (left := deadline - time.monotonic()) > 0:
-            self._status(req, f"{label.split(' (')[0]} in {int(left) + 1}s — Esc to cancel", "wait")
+            self._status(req, f"{label.split(' (')[0]} in {int(left) + 1}s", "wait")
             kind, _ = self._wait(req, timeout=min(1.0, left))
             if kind == "cancel":
                 log.info("request #%d countdown cancelled", req.id)

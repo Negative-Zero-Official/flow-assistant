@@ -26,6 +26,7 @@ width = 580
 top_offset = 72                  # pixels from the top of the screen
 monitor = "cursor"               # "cursor" (screen under the mouse) | "primary"
 collapse_thinking_when_done = true
+accent = ""                     # "#RRGGBB" to override; empty = your Windows accent colour
 
 [keys]
 toggle_thinking = "Ctrl+T"
