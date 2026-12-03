@@ -1,12 +1,12 @@
-# Flow Assistant
+# Fermi
 
 A local assistant for Windows, triggered from [Flow Launcher](https://www.flowlauncher.com/) and powered by
-[Ollama](https://ollama.com/). Type `assistant <request>` and press Enter. A small panel shows what the model is
+[Ollama](https://ollama.com/). Type `fermi <request>` and press Enter. A small panel shows what the model is
 doing, previews the exact actions with the times already worked out, and runs them only after you press Enter
 again. Nothing leaves your machine.
 
 ```
-assistant set a 10 minute pasta timer and open spotify
+fermi set a 10 minute pasta timer and open spotify
   → Set timer — 10 min, ends 4:15 PM today (Wed 2 Dec) — “pasta”
   → Open Spotify
   Enter to run both · Esc to cancel
@@ -53,17 +53,17 @@ This:
 3. adds the service to your Windows startup (`-NoAutostart` to skip);
 4. starts the service (`-NoStart` to skip).
 
-Restart Flow Launcher once afterwards so it picks up the plugin. Then try `assistant set a timer for 1 minute`.
+Restart Flow Launcher once afterwards so it picks up the plugin. Then try `fermi set a timer for 1 minute`.
 
 Use `-Python <path>` if `py -3.14` doesn't find the Python you want.
 
 ## Using it
 
-Type `assistant` followed by your request in Flow Launcher.
+Type `fermi` followed by your request in Flow Launcher.
 
 - **While typing**, nothing is sent to the model. If the request is simple enough to understand without one
   (for example `timer 10 min`, `volume 30`, `open spotify`), the result's subtitle shows the interpretation.
-- **Press Enter** to send it. The assistant panel opens at the top of the screen.
+- **Press Enter** to send it. The Fermi panel opens at the top of the screen.
 
 The panel shows:
 
@@ -138,19 +138,19 @@ told to prefer `web_search`, and direct answers are labelled "Model reply — un
 The quickest way to change the model or thinking mode is inside Flow Launcher. Changes apply to your next
 request, with no restart.
 
-- **Type `assistant model`** to list your installed Ollama models. The one in use has a ✓. Press Enter on
+- **Type `fermi model`** to list your installed Ollama models. The one in use has a ✓. Press Enter on
   another to switch.
-- **Type `assistant thinking`** to choose Auto, On or Off.
-- **Or use Flow's settings page:** Settings → Plugins → Assistant has a Model field and a Thinking dropdown.
+- **Type `fermi thinking`** to choose Auto, On or Off.
+- **Or use Flow's settings page:** Settings → Plugins → Fermi has a Model field and a Thinking dropdown.
 
-Leaving the Model field empty uses the model in `config.toml`. Picking that model in `assistant model` empties
+Leaving the Model field empty uses the model in `config.toml`. Picking that model in `fermi model` empties
 the field again.
 
 These two settings apply to requests from Flow. Everything else, and the defaults, live in the config file.
 
 ### The config file
 
-The config file is `%LOCALAPPDATA%\FlowAssistant\config.toml`. It is created with the defaults on first run.
+The config file is `%LOCALAPPDATA%\Fermi\config.toml`. It is created with the defaults on first run.
 Restart the service after editing it. Settings you leave out keep their default values.
 
 ```toml
@@ -171,8 +171,8 @@ auto_confirm = ["set_timer"]     # tools that run without pressing Enter
 default_engine = "google"
 
 [paths]
-notes = "~/Documents/FlowAssistant/notes.md"
-todos = "~/Documents/FlowAssistant/todos.json"
+notes = "~/Documents/Fermi/notes.md"
+todos = "~/Documents/Fermi/todos.json"
 
 [folders]                        # extra names for open_folder
 projects = "D:/Projects"
@@ -185,13 +185,13 @@ width = 580
 monitor = "cursor"               # "cursor" | "primary"
 ```
 
-See [default_config.toml](flow_assistant/default_config.toml) for every setting.
+See [default_config.toml](fermi/default_config.toml) for every setting.
 
 **`num_ctx` matters.** Ollama reserves video memory for the whole context window when it loads a model. Recent
 models default to very large windows (262k tokens for qwen3.5, about 16 GB), which spills onto the CPU and becomes
 very slow. The service always sends `num_ctx`. 8192 is plenty for this use.
 
-Files in `%LOCALAPPDATA%\FlowAssistant`:
+Files in `%LOCALAPPDATA%\Fermi`:
 
 | File | What |
 | --- | --- |
@@ -247,11 +247,11 @@ Video memory is Ollama's own figure (`ollama ps`); the whole GPU's peak rose abo
 
 ## Adding a tool
 
-Each tool is one file in [flow_assistant/tools/](flow_assistant/tools/) and is discovered automatically. A minimal
+Each tool is one file in [fermi/tools/](fermi/tools/) and is discovered automatically. A minimal
 example:
 
 ```python
-# flow_assistant/tools/copy_to_clipboard.py
+# fermi/tools/copy_to_clipboard.py
 from ..win import clipboard
 from .base import Tool, ToolContext
 
@@ -281,7 +281,7 @@ The other hooks you can use:
 - `countdown_seconds` sets a cancellable countdown after confirmation.
 - `requires_confirmation = False` marks the tool as read-only.
 
-To make a request skip the model entirely, add a rule to [flow_assistant/fastpath.py](flow_assistant/fastpath.py).
+To make a request skip the model entirely, add a rule to [fermi/fastpath.py](fermi/fastpath.py).
 Add tests under `tests/` and a case or two to `evals/cases.jsonl`.
 
 ## How it works
@@ -290,7 +290,7 @@ Add tests under `tests/` and a case or two to `evals/cases.jsonl`.
 Flow Launcher ──(JSON-RPC over stdio)──► plugin/main.py        (standard library only, no model calls)
                                               │  POST /ask, /preview  (127.0.0.1, per-start token)
                                               ▼
-                     flow_assistant service (pythonw, single instance, starts with Windows)
+                     fermi service (pythonw, single instance, starts with Windows)
                        ├─ fast path: rule parser for common requests (no model)
                        ├─ Ollama /api/chat, streaming, with tools ──► plan ──► panel (PySide6)
                        ├─ tools ──► Windows (apps, audio, media keys, clipboard, power)
@@ -321,23 +321,23 @@ Flow Launcher ──(JSON-RPC over stdio)──► plugin/main.py        (standa
 
 | Symptom | What to check |
 | --- | --- |
-| "Assistant service isn't running" in Flow | Press Enter on it to start the service, or run `.venv\Scripts\pythonw -m flow_assistant`. Check `logs\assistant.log` |
+| "Fermi service isn't running" in Flow | Press Enter on it to start the service, or run `.venv\Scripts\pythonw -m fermi`. Check `logs\assistant.log` |
 | No plugin results at all | Restart Flow Launcher. Check that Flow uses Python 3.14+ (Settings → General). Check `logs\plugin.log` |
 | "Ollama isn't running" | Start Ollama, or check `ollama_url` |
 | "model not found" | `ollama pull <name>`, or set `[model] name` to a model from `ollama list` |
 | First request is slow | The model is loading into video memory (a few seconds; much longer the first time ever). Raise `keep_alive_seconds` to keep it loaded between requests |
-| Requests are very slow and the CPU is busy | The model doesn't fit in video memory. Lower `num_ctx` or switch to a smaller model with `assistant model` (`ollama ps` shows the CPU/GPU split) |
+| Requests are very slow and the CPU is busy | The model doesn't fit in video memory. Lower `num_ctx` or switch to a smaller model with `fermi model` (`ollama ps` shows the CPU/GPU split) |
 | The panel doesn't take keyboard focus | Click it once. Windows sometimes refuses focus changes; the log notes when that happens |
-| No notification sound | Windows Settings → System → Notifications → Flow Assistant. Also check Focus / Do Not Disturb |
+| No notification sound | Windows Settings → System → Notifications → Fermi. Also check Focus / Do Not Disturb |
 | "Port 47821 in use" | Another program uses the port: change `[server] port` |
 | Wrong time for a reminder | The plan shows the resolved time before anything is set. Please report the phrase |
 
 Useful commands:
 
 ```powershell
-.venv\Scripts\python -m flow_assistant status              # is the service running?
-.venv\Scripts\python -m flow_assistant ask "timer 5 min"   # send a request without Flow Launcher
-.venv\Scripts\python -m flow_assistant --console           # run in the foreground with logs in the terminal
+.venv\Scripts\python -m fermi status              # is the service running?
+.venv\Scripts\python -m fermi ask "timer 5 min"   # send a request without Flow Launcher
+.venv\Scripts\python -m fermi --console           # run in the foreground with logs in the terminal
 ```
 
 ## Development
@@ -365,7 +365,7 @@ This stops the service and removes the startup entry, the plugin link and the no
 - `-RemoveData` also deletes config, scheduled items and logs.
 - `-RemoveVenv` also deletes `.venv`.
 
-Notes and to-dos in `Documents\FlowAssistant` are never deleted automatically.
+Notes and to-dos in `Documents\Fermi` are never deleted automatically.
 
 ## License
 

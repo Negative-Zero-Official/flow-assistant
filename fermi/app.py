@@ -21,7 +21,7 @@ from .server import AssistantServer
 from .tools import load_registry
 from .win import instance
 
-log = logging.getLogger("flow_assistant")
+log = logging.getLogger("fermi")
 
 
 class Bridge(QObject):
@@ -56,11 +56,11 @@ def _check_ollama(llm: OllamaClient, model: str, notifier: Notifier) -> None:
         available = llm.available_models()
     except OllamaError as exc:
         log.warning("startup check: %s", exc)
-        notifier.error("Flow Assistant: Ollama not reachable", str(exc))
+        notifier.error("Fermi: Ollama not reachable", str(exc))
         return
     if model not in available and f"{model}:latest" not in available:
         log.warning("startup check: model %s not installed (have %s)", model, available)
-        notifier.error("Flow Assistant: model not installed", f"Run: ollama pull {model}")
+        notifier.error("Fermi: model not installed", f"Run: ollama pull {model}")
 
 
 def _warm_up() -> None:
@@ -77,7 +77,7 @@ def _warm_up() -> None:
 def run(console: bool = False) -> int:
     cfg = config_mod.load()
     logging_setup.setup(str(cfg.get("logging", "level", "INFO")), console=console)
-    log.info("Flow Assistant %s starting (config: %s)", __version__, cfg.source or "defaults")
+    log.info("Fermi %s starting (config: %s)", __version__, cfg.source or "defaults")
 
     if not instance.acquire():
         log.info("Another instance is already running; exiting")
@@ -85,7 +85,7 @@ def run(console: bool = False) -> int:
 
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
-    app.setApplicationName("Flow Assistant")
+    app.setApplicationName("Fermi")
 
     bridge = Bridge()
     notifier = Notifier(dispatch=bridge.call.emit)
@@ -103,7 +103,7 @@ def run(console: bool = False) -> int:
         lines = [f"{i.kind} at {timeparse.format_short_clock(i.fire_at)}"
                  f"{': ' + i.label if i.label else ''}" for i in items[:5]]
         more = f"\n…and {len(items) - 5} more" if len(items) > 5 else ""
-        notifier.reminder(f"Missed while the assistant was off ({len(items)})", "\n".join(lines) + more)
+        notifier.reminder(f"Missed while Fermi was off ({len(items)})", "\n".join(lines) + more)
 
     scheduler = Scheduler(paths.db_path(), on_fire=on_fire, on_missed=on_missed)
     llm = OllamaClient(cfg.ollama_url, timeout=cfg.request_timeout)
@@ -120,7 +120,7 @@ def run(console: bool = False) -> int:
         server.start()
     except OSError as exc:
         log.error("Can't listen on 127.0.0.1:%d: %s", cfg.port, exc)
-        notifier.error("Flow Assistant couldn't start", f"Port {cfg.port} is in use. Change [server] port in config.")
+        notifier.error("Fermi couldn't start", f"Port {cfg.port} is in use. Change [server] port in config.")
         return 1
     scheduler.start()
     threading.Thread(target=_check_ollama, args=(llm, cfg.model, notifier), daemon=True).start()

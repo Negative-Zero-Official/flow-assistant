@@ -3,9 +3,9 @@ from unittest.mock import patch
 
 import pytest
 
-from flow_assistant.tools import ToolChoice, ToolError
-from flow_assistant.tools.calculate import evaluate, format_number
-from flow_assistant.win.apps import App, score_name
+from fermi.tools import ToolChoice, ToolError
+from fermi.tools.calculate import evaluate, format_number
+from fermi.win.apps import App, score_name
 
 # ---- calculate ------------------------------------------------------------------------------
 
@@ -48,7 +48,7 @@ def test_copy_to_clipboard(registry, ctx):
     tool = registry.get("copy_to_clipboard")
     args = tool.prepare({"text": "x" * 200}, ctx)
     assert tool.describe(args, ctx).endswith("…”")
-    with patch("flow_assistant.win.clipboard.set_text") as set_text:
+    with patch("fermi.win.clipboard.set_text") as set_text:
         assert tool.execute(args, ctx) == "Copied to clipboard"
         set_text.assert_called_once_with("x" * 200)
 
@@ -96,7 +96,7 @@ FAKE_APPS = [App(n, f"id.{n}") for n in (
 
 @pytest.fixture
 def fake_index():
-    with patch("flow_assistant.win.apps.AppIndex.apps", return_value=FAKE_APPS):
+    with patch("fermi.win.apps.AppIndex.apps", return_value=FAKE_APPS):
         yield
 
 
@@ -144,7 +144,7 @@ def test_open_folder(registry, ctx, tmp_path):
 # ---- system ------------------------------------------------------------------------------------
 
 def test_volume_tools(registry, ctx):
-    with patch("flow_assistant.win.audio.get_volume", return_value=(65, False)):
+    with patch("fermi.win.audio.get_volume", return_value=(65, False)):
         sv = registry.get("set_volume")
         assert sv.describe(sv.prepare({"level": 40}, ctx), ctx) == "Set volume to 40% (now 65%)"
         assert sv.prepare({"level": "40"}, ctx)["level"] == 40
@@ -154,7 +154,7 @@ def test_volume_tools(registry, ctx):
         sv.prepare({"level": 150}, ctx)
     with pytest.raises(ToolError):
         cv.prepare({"delta": 0}, ctx)
-    with patch("flow_assistant.win.audio.set_mute") as set_mute:
+    with patch("fermi.win.audio.set_mute") as set_mute:
         registry.get("mute").execute({}, ctx)
         set_mute.assert_called_once_with(True)
 
@@ -164,7 +164,7 @@ def test_media_control(registry, ctx):
     assert tool.describe(tool.prepare({"action": "next"}, ctx), ctx) == "Next track"
     with pytest.raises(ToolError):
         tool.prepare({"action": "rewind"}, ctx)
-    with patch("flow_assistant.tools.media_control.press_media_key") as press:
+    with patch("fermi.tools.media_control.press_media_key") as press:
         tool.execute({"action": "play_pause"}, ctx)
         press.assert_called_once_with(0xB3)
 

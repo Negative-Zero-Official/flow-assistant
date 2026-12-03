@@ -44,6 +44,7 @@ def known_folders(config) -> dict[str, Path]:
         "local appdata": Path(os.environ.get("LOCALAPPDATA", home)),
         "temp": Path(os.environ.get("TEMP", home)),
         "startup folder": Path(os.environ.get("APPDATA", home)) / r"Microsoft\Windows\Start Menu\Programs\Startup",
+        "fermi data": paths.data_dir(),
         "assistant data": paths.data_dir(),
     })
     notes = config.expand_path("paths", "notes")

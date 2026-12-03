@@ -1,7 +1,7 @@
 from datetime import timedelta
 
-from flow_assistant import config as config_mod
-from flow_assistant.orchestrator import build_plan, decide_think, parse_tool_calls
+from fermi import config as config_mod
+from fermi.orchestrator import build_plan, decide_think, parse_tool_calls
 
 from .conftest import NOW
 

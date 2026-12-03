@@ -379,7 +379,7 @@ class Orchestrator:
         if failures:
             self._status(req, "Some actions failed", "error")
             self._emit(req, "result", lines=results + failures)
-            self.notifier.error("Assistant: action failed", "\n".join(failures)[:250])
+            self.notifier.error("Fermi: action failed", "\n".join(failures)[:250])
             self._wait(req)
             return
         shows_output = [p for p in plan if not p.requires_confirmation]

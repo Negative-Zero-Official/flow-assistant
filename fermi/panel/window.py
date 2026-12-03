@@ -269,7 +269,7 @@ class Panel(QWidget):
                          | Qt.WindowType.Tool)
         self.config = config
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setWindowTitle("Flow Assistant")
+        self.setWindowTitle("Fermi")
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.accent = str(config.get("panel", "accent", "") or "").strip() or theme.accent_color()
         if not QColor.isValidColorName(self.accent):

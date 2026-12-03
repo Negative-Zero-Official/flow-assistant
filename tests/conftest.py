@@ -3,10 +3,10 @@ from datetime import datetime
 
 import pytest
 
-from flow_assistant import config as config_mod
-from flow_assistant import timeparse
-from flow_assistant.scheduler import Scheduler
-from flow_assistant.tools import ToolContext, load_registry
+from fermi import config as config_mod
+from fermi import timeparse
+from fermi.scheduler import Scheduler
+from fermi.tools import ToolContext, load_registry
 
 # Fixed reference time for deterministic previews: Wednesday 2 December 2026, 16:05 local.
 NOW = datetime(2026, 12, 2, 16, 5, tzinfo=timeparse.local_tz())

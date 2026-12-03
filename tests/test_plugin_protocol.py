@@ -20,7 +20,7 @@ def run_plugin(messages, localappdata):
 
 def query(i, text):
     return {"jsonrpc": "2.0", "id": i, "method": "query",
-            "params": [{"search": text, "rawQuery": f"assistant {text}", "actionKeyword": "assistant"}, {}]}
+            "params": [{"search": text, "rawQuery": f"fermi {text}", "actionKeyword": "fermi"}, {}]}
 
 
 def test_initialize_and_queries_without_service(tmp_path):
@@ -32,19 +32,19 @@ def test_initialize_and_queries_without_service(tmp_path):
         {"jsonrpc": "2.0", "method": "$/cancelRequest", "params": {"id": 3}},
     ], tmp_path)
     assert out[1]["result"] == {}
-    assert out[2]["result"]["result"][0]["title"] == "Ask the assistant…"
+    assert out[2]["result"]["result"][0]["title"] == "Ask Fermi…"
     not_installed = out[3]["result"]["result"][0]
-    assert not_installed["title"] == "Assistant service isn't installed"
+    assert not_installed["title"] == "Fermi service isn't installed"
     assert out[4]["error"]["code"] == -32601
 
 
 def test_offers_to_start_when_installed_but_not_running(tmp_path):
-    data = tmp_path / "FlowAssistant"
+    data = tmp_path / "Fermi"
     data.mkdir()
-    (data / "install.json").write_text(json.dumps({"command": ["pythonw.exe", "-m", "flow_assistant"]}))
+    (data / "install.json").write_text(json.dumps({"command": ["pythonw.exe", "-m", "fermi"]}))
     out = run_plugin([query(1, "timer 10m")], tmp_path)
     r = out[1]["result"]["result"][0]
-    assert r["title"] == "Assistant service isn't running"
+    assert r["title"] == "Fermi service isn't running"
     assert r["jsonRPCAction"] == {"method": "start_and_ask", "parameters": ["timer 10m", "", ""]}
 
 
@@ -79,7 +79,7 @@ class FakeService:
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
-        data = localappdata / "FlowAssistant"
+        data = localappdata / "Fermi"
         data.mkdir(exist_ok=True)
         (data / "service.json").write_text(json.dumps({"port": self.httpd.server_port, "token": "t"}))
 

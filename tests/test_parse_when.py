@@ -1,6 +1,6 @@
 import pytest
 
-from flow_assistant.timeparse import TimeParseError, format_clock, parse_when
+from fermi.timeparse import TimeParseError, format_clock, parse_when
 
 from .conftest import NOW  # Wed 2 Dec 2026, 16:05
 

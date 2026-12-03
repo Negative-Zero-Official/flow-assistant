@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from flow_assistant.tools import ToolChoice, ToolError
+from fermi.tools import ToolChoice, ToolError
 
 from .conftest import NOW
 

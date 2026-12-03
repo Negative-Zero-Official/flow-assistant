@@ -7,7 +7,7 @@ POST /preview {query}   -> {"ok": true, "interpretation": str | null}
 POST /models            -> {"ok": true, "models": [{name, size, parameter_size}], "default": config model}
 POST /cancel            -> {"ok": true}
 
-Every POST needs the per-start random token (from service.json) in the X-Assistant-Token header.
+Every POST needs the per-start random token (from service.json) in the X-Fermi-Token header.
 Requests carrying an Origin header (i.e. from a web page) or a foreign Host header are rejected,
 which blocks cross-site requests and DNS-rebinding attacks from the browser.
 """
@@ -66,7 +66,7 @@ def _make_handler(server: AssistantServer):
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = "FlowAssistant"
+        server_version = "Fermi"
 
         def log_message(self, fmt, *args):  # route to our logger, quietly
             log.debug("http %s", fmt % args)
@@ -94,7 +94,7 @@ def _make_handler(server: AssistantServer):
         def do_POST(self):
             if not self._origin_ok():
                 return self._send(403, {"ok": False, "error": "forbidden"})
-            token = self.headers.get("X-Assistant-Token", "")
+            token = self.headers.get("X-Fermi-Token", "")
             if not hmac.compare_digest(token, server.token):
                 return self._send(401, {"ok": False, "error": "bad token"})
             try:

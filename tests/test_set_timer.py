@@ -3,9 +3,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from flow_assistant import config, timeparse
-from flow_assistant.scheduler import Item
-from flow_assistant.tools import ToolContext, ToolError, load_registry
+from fermi import config, timeparse
+from fermi.scheduler import Item
+from fermi.tools import ToolContext, ToolError, load_registry
 
 
 @pytest.fixture

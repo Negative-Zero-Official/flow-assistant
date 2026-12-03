@@ -2,8 +2,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from flow_assistant import timeparse
-from flow_assistant.timeparse import TimeParseError, format_clock, format_duration, parse_duration
+from fermi import timeparse
+from fermi.timeparse import TimeParseError, format_clock, format_duration, parse_duration
 
 
 @pytest.mark.parametrize(

@@ -1,8 +1,8 @@
 import threading
 from datetime import timedelta
 
-from flow_assistant import timeparse
-from flow_assistant.scheduler import Scheduler
+from fermi import timeparse
+from fermi.scheduler import Scheduler
 
 
 def test_fires_due_item(tmp_path):

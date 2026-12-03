@@ -1,4 +1,4 @@
-"""Flow Launcher plugin (Python_v2 / JSON-RPC 2.0 over stdio): a thin client for the Flow Assistant service.
+"""Flow Launcher plugin (Python_v2 / JSON-RPC 2.0 over stdio): a thin client for the Fermi service.
 
 Flow starts this once and keeps it running. Each line on stdin is a JSON-RPC message; each reply is one
 line on stdout. While you type, no model is called: we show one result, with the fast-path
@@ -20,7 +20,7 @@ import urllib.request
 
 MIN_PYTHON = (3, 14)
 ICON = "images\\icon.png"
-DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "FlowAssistant")
+DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Fermi")
 SERVICE_FILE = os.path.join(DATA_DIR, "service.json")
 INSTALL_FILE = os.path.join(DATA_DIR, "install.json")
 PREVIEW_TIMEOUT = 0.25
@@ -112,7 +112,7 @@ def service_post(path, payload, timeout):
     req = urllib.request.Request(
         "http://127.0.0.1:%d%s" % (svc["port"], path),
         json.dumps(payload).encode("utf-8"),
-        {"Content-Type": "application/json", "X-Assistant-Token": svc["token"]},
+        {"Content-Type": "application/json", "X-Fermi-Token": svc["token"]},
     )
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
@@ -121,7 +121,7 @@ def service_post(path, payload, timeout):
 def start_service():
     install = read_json(INSTALL_FILE)
     if not install or not install.get("command"):
-        raise RuntimeError("Flow Assistant isn't installed. Run scripts\\setup.ps1.")
+        raise RuntimeError("Fermi isn't installed. Run scripts\\setup.ps1.")
     flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     subprocess.Popen(
         install["command"], cwd=DATA_DIR, creationflags=flags, close_fds=True,
@@ -153,7 +153,7 @@ def m_query(query=None, settings=None, *_):
 
     if sys.version_info < MIN_PYTHON:
         return {"result": [result(
-            "Assistant needs Python %d.%d or newer" % MIN_PYTHON,
+            "Fermi needs Python %d.%d or newer" % MIN_PYTHON,
             "Flow is using Python %s. Set Settings > General > Python path to a 3.14+ pythonw.exe."
             % sys.version.split()[0],
         )]}
@@ -161,7 +161,7 @@ def m_query(query=None, settings=None, *_):
     model, think = user_model(settings), user_think(settings)
     if not text:
         return {"result": [result(
-            "Ask the assistant…",
+            "Ask Fermi…",
             "e.g. “timer 10m” · model: %s · thinking: %s · type “model” or “thinking” to change"
             % (model or "from config", think or "auto"))]}
 
@@ -179,14 +179,14 @@ def m_query(query=None, settings=None, *_):
     except (ConnectionError, urllib.error.URLError, OSError, ValueError):
         if read_json(INSTALL_FILE):
             return {"result": [result(
-                "Assistant service isn't running", "Press Enter to start it and send: " + text,
+                "Fermi service isn't running", "Press Enter to start it and send: " + text,
                 "start_and_ask", [text, model, think])]}
-        return {"result": [result("Assistant service isn't installed",
-                                  "Run scripts\\setup.ps1 from the flow-assistant folder")]}
+        return {"result": [result("Fermi service isn't installed",
+                                  "Run scripts\\setup.ps1 from the Fermi project folder")]}
 
     interpretation = preview.get("interpretation")
-    subtitle = interpretation or "Press Enter to send to the assistant"
-    return {"result": [result("↵ Ask assistant: " + text, subtitle, "ask", [text, model, think])]}
+    subtitle = interpretation or "Press Enter to send to Fermi"
+    return {"result": [result("↵ Ask Fermi: " + text, subtitle, "ask", [text, model, think])]}
 
 
 def think_picker(current):
@@ -222,7 +222,7 @@ def model_picker(current):
 
 
 def m_setting_changed(name, value, *_):
-    flow_notify("ShowMsg", "Assistant", "%s: %s" % (name, value), "")
+    flow_notify("ShowMsg", "Fermi", "%s: %s" % (name, value), "")
     return {"hide": True}
 
 
@@ -232,7 +232,7 @@ def m_ask(text, model="", think="", *_):
         service_post("/ask", ask_payload(text, model, think), ASK_TIMEOUT)
     except Exception as exc:
         log("ask failed: %r" % exc)
-        flow_notify("ShowMsg", "Assistant", "Couldn't reach the assistant service: %s" % exc, "")
+        flow_notify("ShowMsg", "Fermi", "Couldn't reach the Fermi service: %s" % exc, "")
     return {"hide": True}
 
 
@@ -241,7 +241,7 @@ def m_start_and_ask(text, model="", think="", *_):
         start_service()
     except Exception as exc:
         log("start failed: %r" % exc)
-        flow_notify("ShowMsg", "Assistant", str(exc), "")
+        flow_notify("ShowMsg", "Fermi", str(exc), "")
         return {"hide": True}
     deadline = time.time() + 15
     while time.time() < deadline:

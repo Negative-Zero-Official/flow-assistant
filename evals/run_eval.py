@@ -26,12 +26,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from flow_assistant import config as config_mod  # noqa: E402
-from flow_assistant import prompts, timeparse  # noqa: E402
-from flow_assistant.llm import OllamaClient, OllamaError  # noqa: E402
-from flow_assistant.orchestrator import build_plan, parse_tool_calls  # noqa: E402
-from flow_assistant.scheduler import Scheduler  # noqa: E402
-from flow_assistant.tools import ToolContext, load_registry  # noqa: E402
+from fermi import config as config_mod  # noqa: E402
+from fermi import prompts, timeparse  # noqa: E402
+from fermi.llm import OllamaClient, OllamaError  # noqa: E402
+from fermi.orchestrator import build_plan, parse_tool_calls  # noqa: E402
+from fermi.scheduler import Scheduler  # noqa: E402
+from fermi.tools import ToolContext, load_registry  # noqa: E402
 
 REF = datetime(2026, 12, 2, 16, 0, tzinfo=timeparse.local_tz())
 READ_ONLY_OK = {"answer"}  # tools that don't count as "doing something" for none/clarify cases

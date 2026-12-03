@@ -36,9 +36,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path plugin/plugin.json, plugin/main.py, plugin/SettingsTemplate.yaml, plugin/images -DestinationPath "dist/Flow.Launcher.Plugin.Assistant.zip"
+          Compress-Archive -Path plugin/plugin.json, plugin/main.py, plugin/SettingsTemplate.yaml, plugin/images -DestinationPath "dist/Flow.Launcher.Plugin.Fermi.zip"
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/Flow.Launcher.Plugin.Assistant.zip --generate-notes
+        run: gh release create "${{ github.ref_name }}" dist/Flow.Launcher.Plugin.Fermi.zip --generate-notes

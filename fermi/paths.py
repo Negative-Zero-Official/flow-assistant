@@ -1,4 +1,4 @@
-"""Per-user locations. Everything the service writes lives under %LOCALAPPDATA%\\FlowAssistant."""
+"""Per-user locations. Everything the service writes lives under %LOCALAPPDATA%\\Fermi."""
 
 import os
 from pathlib import Path
@@ -10,8 +10,8 @@ DEFAULT_CONFIG = PACKAGE_DIR / "default_config.toml"
 
 
 def data_dir() -> Path:
-    override = os.environ.get("FLOW_ASSISTANT_HOME")
-    base = Path(override) if override else Path(os.environ["LOCALAPPDATA"]) / "FlowAssistant"
+    override = os.environ.get("FERMI_HOME")
+    base = Path(override) if override else Path(os.environ["LOCALAPPDATA"]) / "Fermi"
     base.mkdir(parents=True, exist_ok=True)
     return base
 

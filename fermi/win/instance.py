@@ -11,7 +11,7 @@ ERROR_ALREADY_EXISTS = 183
 _handle = None
 
 
-def acquire(name: str = "Local\\FlowAssistantService") -> bool:
+def acquire(name: str = "Local\\FermiService") -> bool:
     """Return True if this is the only instance. Keep the process alive to hold the lock."""
     global _handle
     _handle = _kernel32.CreateMutexW(None, False, name)

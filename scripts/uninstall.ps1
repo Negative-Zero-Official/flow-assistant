@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Remove Flow Assistant: stop the service, remove start-at-login, the plugin link and the toast registration.
+  Remove Fermi: stop the service, remove start-at-login, the plugin link and the toast registration.
 
 .PARAMETER RemoveData
-  Also delete %LOCALAPPDATA%\FlowAssistant (config, scheduled items, logs).
+  Also delete %LOCALAPPDATA%\Fermi (config, scheduled items, logs).
 .PARAMETER RemoveVenv
   Also delete the project's .venv.
 #>
@@ -12,13 +12,13 @@ param([switch]$RemoveData, [switch]$RemoveVenv)
 $ErrorActionPreference = 'Stop'
 
 $Root       = Split-Path -Parent $PSScriptRoot
-$DataDir    = Join-Path $env:LOCALAPPDATA 'FlowAssistant'
-$PluginLink = Join-Path $env:APPDATA 'FlowLauncher\Plugins\FlowAssistant'
+$DataDir    = Join-Path $env:LOCALAPPDATA 'Fermi'
+$PluginLink = Join-Path $env:APPDATA 'FlowLauncher\Plugins\Fermi'
 
 $svcFile = Join-Path $DataDir 'service.json'
 $Venv = Join-Path $Root '.venv'
 $procs = @(Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
-    Where-Object { $_.CommandLine -like "*$Venv*" -and $_.CommandLine -like '*-m flow_assistant*' })
+    Where-Object { $_.CommandLine -like "*$Venv*" -and $_.CommandLine -like '*-m fermi*' })
 if ($procs.Count) {
     $procs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Write-Host "Stopped service (pid $($procs.ProcessId -join ', '))"
@@ -27,7 +27,7 @@ if (Test-Path $svcFile) {
     Remove-Item $svcFile -ErrorAction SilentlyContinue
 }
 
-Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'FlowAssistant' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Fermi' -ErrorAction SilentlyContinue
 Write-Host "Removed start at login"
 
 if (Test-Path $PluginLink) {
@@ -40,7 +40,7 @@ if (Test-Path $PluginLink) {
     }
 }
 
-Remove-Item 'HKCU:\Software\Classes\AppUserModelId\FlowAssistant.Service' -Recurse -ErrorAction SilentlyContinue
+Remove-Item 'HKCU:\Software\Classes\AppUserModelId\Fermi.Service' -Recurse -ErrorAction SilentlyContinue
 Write-Host "Removed toast registration"
 
 if ($RemoveData -and (Test-Path $DataDir)) {

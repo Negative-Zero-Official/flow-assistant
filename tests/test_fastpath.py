@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 import pytest
 
-from flow_assistant import fastpath, timeparse
-from flow_assistant.win.apps import App
+from fermi import fastpath, timeparse
+from fermi.win.apps import App
 
 from .conftest import NOW
 
@@ -12,8 +12,8 @@ from .conftest import NOW
 @pytest.fixture(autouse=True)
 def fixed_env():
     apps = [App("Spotify", "id.spotify"), App("Visual Studio Code", "id.vscode"), App("Notepad", "id.notepad")]
-    with patch("flow_assistant.win.apps.AppIndex.apps", return_value=apps), \
-         patch("flow_assistant.win.audio.get_volume", return_value=(50, False)), \
+    with patch("fermi.win.apps.AppIndex.apps", return_value=apps), \
+         patch("fermi.win.audio.get_volume", return_value=(50, False)), \
          patch.object(timeparse, "now", return_value=NOW):
         yield
 

@@ -1,5 +1,5 @@
-# Flow Assistant configuration.
-# Copied to %LOCALAPPDATA%\FlowAssistant\config.toml on first run. Restart the service after editing.
+# Fermi configuration.
+# Copied to %LOCALAPPDATA%\Fermi\config.toml on first run. Restart the service after editing.
 
 [model]
 name = "qwen3.5:latest"          # any Ollama model with tool calling
@@ -40,8 +40,8 @@ auto_confirm = []
 default_engine = "google"        # google | duckduckgo | bing | youtube | wikipedia | github
 
 [paths]
-notes = "~/Documents/FlowAssistant/notes.md"
-todos = "~/Documents/FlowAssistant/todos.json"
+notes = "~/Documents/Fermi/notes.md"
+todos = "~/Documents/Fermi/todos.json"
 
 [folders]
 # Extra folder aliases for open_folder, e.g.:

@@ -1,9 +1,9 @@
 """Command line.
 
-  python -m flow_assistant                 run the service (use pythonw for no console window)
-  python -m flow_assistant --console       run the service with logs on the console
-  python -m flow_assistant ask "..."       send a request to the running service (for testing)
-  python -m flow_assistant status          show whether the service is running
+  python -m fermi                 run the service (use pythonw for no console window)
+  python -m fermi --console       run the service with logs on the console
+  python -m fermi ask "..."       send a request to the running service (for testing)
+  python -m fermi status          show whether the service is running
 """
 
 import argparse
@@ -23,14 +23,14 @@ def _post(path: str, payload: dict) -> dict:
     svc = _service()
     req = urllib.request.Request(
         f"http://127.0.0.1:{svc['port']}{path}", json.dumps(payload).encode(),
-        {"Content-Type": "application/json", "X-Assistant-Token": svc["token"]},
+        {"Content-Type": "application/json", "X-Fermi-Token": svc["token"]},
     )
     with urllib.request.urlopen(req, timeout=5) as r:
         return json.load(r)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="flow-assistant")
+    parser = argparse.ArgumentParser(prog="fermi")
     parser.add_argument("--console", action="store_true", help="also log to the console")
     sub = parser.add_subparsers(dest="cmd")
     ask = sub.add_parser("ask", help="send a request to the running service")

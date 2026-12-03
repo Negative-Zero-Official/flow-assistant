@@ -4,15 +4,15 @@ body:
   - type: textBlock
     attributes:
       description: >-
-        Changes apply to your next request, no restart needed. Tip: type "assistant model" or
-        "assistant thinking" to switch from the launcher.
+        Changes apply to your next request, no restart needed. Tip: type "fermi model" or
+        "fermi thinking" to switch from the launcher.
   - type: input
     attributes:
       name: model
       label: Model
       description: >-
         Ollama model name, e.g. qwen3.5:latest. Leave empty to use the model in config.toml.
-        Type "assistant model" to pick from your installed models.
+        Type "fermi model" to pick from your installed models.
       defaultValue: ""
   - type: dropdown
     attributes:
