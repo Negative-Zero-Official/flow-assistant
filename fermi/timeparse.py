@@ -114,6 +114,22 @@ _CLOCK_TOKEN = re.compile(
 _NAMED_TIMES = {"noon": (12, 0), "midday": (12, 0), "midnight": (0, 0)}
 _PERIODS = {"morning": (9, "am"), "afternoon": (3, "pm"), "evening": (6, "pm"), "tonight": (8, "pm"),
             "night": (9, "pm")}
+# "7 in the morning", "seven this evening", "8 tonight": an hour named just before a time of day.
+_HOUR_WORDS = {w: n for w, n in _NUMBER_WORDS.items() if w.isalpha() and len(w) > 2 and 1 <= n <= 12}
+_HOUR_BEFORE_PERIOD = re.compile(
+    rf"(?<![\d:/.])(?<!at )\b(?P<h>\d{{1,2}}|{'|'.join(_HOUR_WORDS)})\s+"
+    r"(?=(?:in\s+the\s+|this\s+|at\s+)?(?:morning|afternoon|evening|night)\b|tonight\b)"
+)
+_MONTH_BEFORE = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*$")
+
+
+def _hour_before_period(m: re.Match) -> str:
+    if _MONTH_BEFORE.search(m.string[: m.start()]):
+        return m.group(0)  # "dec 7 in the morning": 7 is the day
+    h = m.group("h")
+    return f"at {_HOUR_WORDS.get(h, h)} "
+
+
 _FILLER = re.compile(r"\b(at|on|in|the|by|for|of|o'?clock|this)\b|[,]", re.IGNORECASE)
 
 
@@ -169,6 +185,7 @@ def parse_when(text: str, ref: datetime | None = None, prefer_morning: bool = Fa
     s = re.sub(r"\bhalf past (\d{1,2})\b", r"\1:30", s)
     s = re.sub(r"\bquarter past (\d{1,2})\b", r"\1:15", s)
     s = re.sub(r"\bquarter to (\d{1,2})\b", lambda m: f"{(int(m.group(1)) - 1) % 12 or 12}:45", s)
+    s = _HOUR_BEFORE_PERIOD.sub(_hour_before_period, s)
 
     rel = re.fullmatch(r"(?:in|after)\s+(.+?)(?:\s+from\s+now)?", s) or re.fullmatch(r"(.+?)\s+from\s+now", s)
     if rel:

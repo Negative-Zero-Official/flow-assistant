@@ -205,12 +205,13 @@ Files in `%LOCALAPPDATA%\Fermi`:
 ## Choosing a model
 
 `evals\run_eval.py` runs a set of test requests ([evals/cases.jsonl](evals/cases.jsonl)) against each model with
-thinking on and off. It checks both the tool chosen and the resolved arguments (for example that "tomorrow at 9"
+thinking off, on and auto. In auto mode each request goes through the same rule the service uses (the
+`[think_auto]` settings), and the run reports how many requests had thinking turned on. It checks both the tool chosen and the resolved arguments (for example that "tomorrow at 9"
 became 09:00 the next day). It reports accuracy, median and 90th-percentile latency, cold-load time and video
 memory use.
 
 ```powershell
-.venv\Scripts\python evals\run_eval.py                                  # models from [eval] in config
+.venv\Scripts\python evals\run_eval.py                                  # models from [eval] in your config.toml
 .venv\Scripts\python evals\run_eval.py --models qwen3.5:4b --think off  # one model, thinking off
 ```
 
@@ -218,28 +219,36 @@ Results are saved to `evals\results\`.
 
 ### Results on the development machine
 
-The test GPU uses about 1.5 GB of video memory for the desktop alone. The run used 49 cases, `num_ctx = 8192`, and
-Ollama 0.40. Latency is per request with the model already loaded. Cold load is the time to load the model into
-video memory, which adds to the first request after `keep_alive` expires.
+The test GPU (12 GB) uses about 1.3 GB of video memory for the desktop alone. The run used 49 cases,
+`num_ctx = 8192`, and Ollama 0.40. Latency is per request with the model already loaded. Cold load is the time to
+load the model into video memory, which adds to the first request after `keep_alive` expires. Video memory is the
+peak increase measured with `nvidia-smi` during the run. Ollama's own figure is not used, because it reported only
+1.2 GB for nemotron-3.5-bolt:e4b, which actually takes about 7.5 GB.
 
 | Model | Thinking | Accuracy | Median | p90 | Cold load | Video memory |
 | --- | --- | --- | --- | --- | --- | --- |
-| qwen3.5:latest (9B) | off | 47/49 (96%) | 0.80 s | 1.19 s | 2.7 s | 5.5 GB |
-| qwen3.5:latest (9B) | on | 48/49 (98%) | 1.36 s | 2.01 s | 2.7 s | 5.5 GB |
-| **qwen3.5:latest (9B)** | **auto** | **48/49 (98%)** | **0.81 s** | **1.59 s** | 2.7 s | 5.5 GB |
-| qwen3.5:4b | off | 41/49 (84%) | 0.58 s | 0.70 s | 2.2 s | 3.1 GB |
-| qwen3.5:4b | on | 47/49 (96%) | 1.08 s | 1.84 s | 2.2 s | 3.1 GB |
-| mimo-v2.6:9b | off | 36/49 (73%) | 0.67 s | 0.78 s | 2.7 s | 5.5 GB |
-| mimo-v2.6:9b | on | 42/49 (86%) | 0.82 s | 1.92 s | 2.7 s | 5.5 GB |
+| qwen3.5:latest (9B) | off | 45/49 (92%) | 0.83 s | 1.13 s | 2.6 s | 6.5 GB |
+| qwen3.5:latest (9B) | on | 48/49 (98%) | 1.38 s | 1.82 s | 2.6 s | 6.5 GB |
+| qwen3.5:latest (9B) | auto | 47/49 (96%) | 0.84 s | 1.60 s | 2.6 s | 6.5 GB |
+| qwen3.5:4b | off | 42/49 (86%) | 0.61 s | 0.79 s | 2.1 s | 4.0 GB |
+| qwen3.5:4b | on | 45/49 (92%) | 1.05 s | 1.62 s | 2.1 s | 3.8 GB |
+| qwen3.5:4b | auto | 41/49 (84%) | 0.58 s | 1.21 s | 2.1 s | 3.8 GB |
+| mimo-v2.6:9b | off | 36/49 (73%) | 0.65 s | 0.74 s | 2.3 s | 6.4 GB |
+| mimo-v2.6:9b | on | 39/49 (80%) | 0.83 s | 1.62 s | 2.3 s | 6.4 GB |
+| mimo-v2.6:9b | auto | 36/49 (73%) | 0.71 s | 0.92 s | 2.3 s | 6.4 GB |
+| nemotron-3.5-bolt:e4b | off | 47/49 (96%) | 0.36 s | 1.66 s | 3.9 s | 7.5 GB |
+| nemotron-3.5-bolt:e4b | on | 47/49 (96%) | 0.68 s | 1.04 s | 3.9 s | 7.5 GB |
+| nemotron-3.5-bolt:e4b | auto | 47/49 (96%) | 0.37 s | 0.77 s | 3.9 s | 7.5 GB |
 
-The "auto" row combines the on and off runs, using whichever mode auto picks for each request. It turned
-thinking on for 12 of the 49.
+Auto turned thinking on for 12 of the 49 requests for every model.
 
-**Default: `qwen3.5:latest` with `think = "auto"`.** It is as accurate as always-on thinking at close to
+**Default: `qwen3.5:latest` with `think = "auto"`.** It is within one case of always-on thinking at about
 thinking-off speed.
 
-- **qwen3.5:4b with thinking on** is the choice if video memory is tight. It scored 96% in 3.1 GB, but without
-  thinking it acts when it should ask a clarifying question ("set an alarm" → sets 6:30 AM).
+- **nemotron-3.5-bolt:e4b** is the fastest and as accurate in every mode, but it takes the most video memory
+  (about 7.5 GB) and the longest to load.
+- **qwen3.5:4b with thinking on** is the choice if video memory is tight (92% in under 4 GB). Without thinking,
+  or with auto, it acts when it should ask a clarifying question ("set an alarm" → sets 6:30 AM).
 - **mimo-v2.6:9b** often sends tool calls with no arguments and rarely asks clarifying questions.
 
 Video memory is Ollama's own figure (`ollama ps`); the whole GPU's peak rose about 1 GB more during the runs.

@@ -54,3 +54,31 @@ def test_decide_think_per_request_override(cfg):
     assert decide_think("timer", cfg, "on")
     assert decide_think(long_multi, cfg, "auto") and not decide_think("timer 5m", cfg, "auto")
     assert decide_think(long_multi, cfg, "bogus") == decide_think(long_multi, cfg)  # unknown -> config
+
+
+def test_salvage_text_tool_call_answer():
+    from fermi.orchestrator import salvage_text_tool_calls
+    content = 'answer{text:<|"|>I can set alarms, timers {and} more.<|"|>}<tool_call|>'
+    assert salvage_text_tool_calls(content, {"answer"}) == [
+        {"function": {"name": "answer", "arguments": {"text": "I can set alarms, timers {and} more."}}}]
+
+
+def test_salvage_text_tool_calls_multiple_and_types():
+    from fermi.orchestrator import salvage_text_tool_calls
+    content = ('<|tool_call>call:set_timer{duration:<|"|>5m<|"|>,label:"tea"}<tool_call|>'
+               '<|tool_call>call:set_volume{level:30,mute:false}<tool_call|>')
+    calls = parse_tool_calls(salvage_text_tool_calls(content, {"set_timer", "set_volume"}))
+    assert calls == [("set_timer", {"duration": "5m", "label": "tea"}),
+                     ("set_volume", {"level": 30, "mute": False})]
+
+
+def test_salvage_ignores_prose_and_unknown_tools():
+    from fermi.orchestrator import salvage_text_tool_calls
+    assert salvage_text_tool_calls("Sure! answer{text:<|\"|>hi<|\"|>}", {"answer"}) == []
+    assert salvage_text_tool_calls('launch{x:1}', {"answer"}) == []
+    assert salvage_text_tool_calls("Use {braces} like this.", {"answer"}) == []
+
+
+def test_strip_special_tokens():
+    from fermi.orchestrator import strip_special_tokens
+    assert strip_special_tokens('Hello <|"|>world<|"|><tool_call|>') == 'Hello "world"'

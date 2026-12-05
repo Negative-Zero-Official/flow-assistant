@@ -91,6 +91,100 @@ def parse_tool_calls(tool_calls: list[dict]) -> list[tuple[str, Any]]:
     return out
 
 
+# Some models (nemotron-3.5-bolt, Gemma-style templates) sometimes write their native tool-call syntax
+# into the content instead of Ollama parsing it into tool_calls, e.g.
+#   <|tool_call>call:answer{text:<|"|>Hello<|"|>}<tool_call|>
+# often with the opening token and/or the "call:" prefix missing. Strings are wrapped in <|"|>, keys are bare.
+_CALL_HEAD_RE = re.compile(r"(?:call:)?([A-Za-z_]\w*)\s*\{")
+_JSON_STR_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
+_SPECIAL_TOKEN_RE = re.compile(r"<\|?[a-z_]+\|>|<\|[a-z_]+\|?>")
+_STR_DELIM = '<|"|>'
+
+
+def _text_args_to_json(body: str) -> Any:
+    """Convert `{key:<|"|>str<|"|>,n:5,flag:true}` (nesting allowed) into a Python value."""
+    out, i = [], 0
+    while i < len(body):
+        if body.startswith(_STR_DELIM, i):
+            end = body.find(_STR_DELIM, i + len(_STR_DELIM))
+            if end < 0:
+                raise ValueError("unterminated string")
+            out.append(json.dumps(body[i + len(_STR_DELIM):end], ensure_ascii=False))
+            i = end + len(_STR_DELIM)
+        elif body[i] == '"':  # an ordinary JSON string: copy it through untouched
+            m = _JSON_STR_RE.match(body, i)
+            if not m:
+                raise ValueError("unterminated string")
+            out.append(m.group())
+            i = m.end()
+        else:
+            m = re.compile(r"([A-Za-z_]\w*)(\s*:)").match(body, i)
+            if m and (not out or out[-1].rstrip().endswith(("{", ","))):  # a bare key
+                out.append(json.dumps(m.group(1)) + m.group(2))
+                i = m.end()
+            else:
+                out.append(body[i])
+                i += 1
+    return json.loads("".join(out))
+
+
+def salvage_text_tool_calls(content: str, known: set[str]) -> list[dict]:
+    """Recover tool calls a model wrote as text. Returns [] unless the whole reply is such calls."""
+    if not content or "{" not in content:
+        return []
+    text = _SPECIAL_TOKEN_RE.sub(" ", content)
+    calls, i = [], 0
+    while True:
+        while i < len(text) and (text[i].isspace() or text[i] in ",;"):
+            i += 1
+        if i >= len(text):
+            break
+        m = _CALL_HEAD_RE.match(text, i)
+        if not m or m.group(1) not in known:
+            return []  # prose, or an unknown name: don't guess
+        end = _matching_brace(text, m.end() - 1)
+        if end < 0:
+            return []
+        try:
+            args = _text_args_to_json(text[m.end() - 1:end + 1])
+        except ValueError:
+            return []
+        if not isinstance(args, dict):
+            return []
+        calls.append({"function": {"name": m.group(1), "arguments": args}})
+        i = end + 1
+    return calls
+
+
+def _matching_brace(text: str, start: int) -> int:
+    depth, i = 0, start
+    while i < len(text):
+        if text.startswith(_STR_DELIM, i):
+            close = text.find(_STR_DELIM, i + len(_STR_DELIM))
+            if close < 0:
+                return -1
+            i = close + len(_STR_DELIM)
+            continue
+        if text[i] == '"':
+            m = _JSON_STR_RE.match(text, i)
+            if not m:
+                return -1
+            i = m.end()
+            continue
+        if text[i] in "{[":
+            depth += 1
+        elif text[i] in "}]":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
+
+
+def strip_special_tokens(content: str) -> str:
+    return _SPECIAL_TOKEN_RE.sub("", content.replace(_STR_DELIM, '"'))
+
+
 def build_plan(calls: list[tuple[str, Any]], registry: Registry, ctx: ToolContext,
                auto_confirm: set[str] = frozenset()) -> list[PlanItem]:
     plan = []
@@ -237,13 +331,16 @@ class Orchestrator:
                         raise
                     log.warning("request #%d retrying after: %s", req.id, exc)
                     content, tool_calls = self._model_turn(req, messages, think, t0)
+                if not tool_calls and (salvaged := salvage_text_tool_calls(content, set(self.registry.names()))):
+                    log.info("request #%d recovered %d tool call(s) written as text", req.id, len(salvaged))
+                    tool_calls = salvaged
                 if tool_calls:
                     calls = parse_tool_calls(tool_calls)
                     plan = build_plan(calls, self.registry, self._ctx(), self.config.auto_confirm)
                     raw = json.dumps([{"name": n, "arguments": a} for n, a in calls], indent=2, ensure_ascii=False)
                     self._handle_plan(req, plan, raw_json=raw, source=self._model(req))
                     return
-                content = content.strip()
+                content = strip_special_tokens(content).strip()
                 if not content:
                     self._status(req, "The model returned nothing. Try rephrasing.", "error")
                     self._wait(req)

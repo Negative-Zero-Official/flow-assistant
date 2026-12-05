@@ -16,7 +16,7 @@ max_words_without_thinking = 12
 triggers = [" and ", " then ", " after ", " or ", "?", "maybe", "something", "every"]
 
 [eval]
-models = ["qwen3.5:latest", "qwen3.5:4b", "mimo-v2.6:9b"]
+models = ["qwen3.5:latest", "qwen3.5:4b", "mimo-v2.6:9b", "nemotron-3.5-bolt:e4b"]
 
 [server]
 port = 47821                     # local HTTP API, bound to 127.0.0.1 only
